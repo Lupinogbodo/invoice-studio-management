@@ -30,7 +30,7 @@ The frontend is a static Vite app. The backend is three small Vercel serverless 
 
 How it is built:
 
-- **All logic is in `api/_lib/app.ts`** as plain functions (no framework types), and the files in `/api` are thin adapters. That keeps it testable: `api/_lib/app.test.ts` runs the real SQL against [PGlite](https://pglite.dev/), an in-process Postgres, so the tests need no database or network.
+- **All logic is in `server/app.ts`** as plain functions (no framework types), and the files in `/api` are thin adapters that import it from `/server`. That folder sits outside `/api`, as Vercel recommends, and uses explicit `.js` import endings so it runs under `"type": "module"`. That keeps it testable: `server/app.test.ts` runs the real SQL against [PGlite](https://pglite.dev/), an in-process Postgres, so the tests need no database or network.
 - **Passwords** are hashed with bcrypt. Login takes the same time and returns the same error whether the email exists or not.
 - **Sessions** are a signed JWT in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production). State-changing requests must be `application/json`, which blocks cross-site form posts.
 - **Sync** is last-write-wins per document, decided by `updatedAt`. A stale device can never overwrite newer work. Deletions are stored as markers (kept 90 days) so they reach your other devices, and a newer edit can still bring a document back. The merge logic is in `src/sync.ts` and is unit-tested.
