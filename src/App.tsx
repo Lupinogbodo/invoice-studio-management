@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AccountPanel } from "./AccountPanel";
 import { Paper } from "./Paper";
 import { CURRENCIES, PAYMENT_TERMS, TAX_PRESETS } from "./presets";
 import {
@@ -12,6 +13,7 @@ import {
   type Doc,
   type Persisted,
 } from "./store";
+import { useSync } from "./useSync";
 
 export default function App() {
   const [state, setState] = useState<Persisted>(load);
@@ -20,6 +22,7 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
   const doc = state.current;
+  const sync = useSync(state, setState);
 
   useEffect(() => {
     setStorageOk(save(state));
@@ -56,7 +59,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const removeSaved = (id: string) => setState((s) => ({ ...s, saved: s.saved.filter((d) => d.id !== id) }));
+  const removeSaved = (id: string) =>
+    setState((s) => ({
+      ...s,
+      saved: s.saved.filter((d) => d.id !== id),
+      // Remembered so the deletion reaches the server even if you are offline right now.
+      pendingDeletes: sync.user ? [...new Set([...(s.pendingDeletes ?? []), id])] : s.pendingDeletes,
+    }));
 
   const applyPreset = (country: string) => {
     const p = TAX_PRESETS.find((x) => x.country === country);
@@ -104,10 +113,11 @@ export default function App() {
           <span className="mark" aria-hidden>IS</span>
           <div>
             <h1>Invoice Studio</h1>
-            <p>Nothing leaves this browser. No account, no tracking.</p>
+            <p>Works offline in your browser. Sign in only if you want cloud sync.</p>
           </div>
         </div>
         <div className="actions">
+          <AccountPanel user={sync.user} status={sync.status} onSignIn={sync.signIn} onSignOut={sync.signOut} onSync={sync.syncNow} />
           <button type="button" onClick={() => startNew("invoice")}>New invoice</button>
           <button type="button" onClick={() => startNew("quote")}>New quote</button>
           <button type="button" className="primary" onClick={() => { commit(); window.print(); }}>

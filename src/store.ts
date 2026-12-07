@@ -34,6 +34,8 @@ export interface Doc {
 export interface Persisted {
   current: Doc;
   saved: Doc[];
+  /** Ids deleted on this device that the server has not been told about yet. */
+  pendingDeletes?: string[];
 }
 
 const KEY = "invoice-studio:v1";
